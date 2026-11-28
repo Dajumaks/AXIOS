@@ -1,0 +1,2 @@
+Recursos del lexico de AXIOS.
+Contendra las entradas en espanol y sus equivalencias en Kethari y Ozh.

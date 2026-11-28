@@ -23,7 +23,7 @@ let package = Package(
             name: "AxiosCore",
             dependencies: ["CSQLite"],
             resources: [
-                .process("Resources")
+                .copy("Resources")
             ]
         ),
 
