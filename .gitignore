@@ -1,0 +1,15 @@
+.build/
+.swiftpm/
+.DS_Store
+.vscode/
+*.swp
+*.tmp
+
+data/*.db
+data/*.db-shm
+data/*.db-wal
+
+Packages/
+xcuserdata/
+DerivedData/
+.netrc
