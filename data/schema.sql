@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS lexicon_entries (
     valid_from TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     valid_until TEXT,
     FOREIGN KEY (version_id) REFERENCES lexicon_versions(id),
-    UNIQUE (spanish, version_id)
+    UNIQUE (spanish, kethari, version_id)
 );
 
 CREATE TABLE IF NOT EXISTS signals (
