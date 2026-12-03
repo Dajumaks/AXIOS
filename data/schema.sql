@@ -82,7 +82,6 @@ CREATE TABLE IF NOT EXISTS lexicon_changes (
     FOREIGN KEY (version_id) REFERENCES lexicon_versions(id)
 );
 
-
 CREATE TABLE IF NOT EXISTS numerals (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     language TEXT NOT NULL CHECK (language IN ('Kethari', 'Ozh')),
@@ -104,6 +103,42 @@ CREATE TABLE IF NOT EXISTS language_rules (
     UNIQUE (language, rule_key, version_id)
 );
 
+CREATE TABLE IF NOT EXISTS spanish_morphology_rules (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    rule_key TEXT NOT NULL,
+    rule_type TEXT NOT NULL CHECK (
+        rule_type IN (
+            'regular_suffix',
+            'irregular_form',
+            'periphrastic_future'
+        )
+    ),
+    match_value TEXT NOT NULL,
+    infinitive TEXT,
+    infinitive_ending TEXT CHECK (
+        infinitive_ending IS NULL
+        OR infinitive_ending IN ('ar', 'er', 'ir')
+    ),
+    replacement TEXT,
+    person INTEGER CHECK (
+        person IS NULL
+        OR person BETWEEN 1 AND 3
+    ),
+    grammatical_number TEXT CHECK (
+        grammatical_number IS NULL
+        OR grammatical_number IN ('singular', 'plural')
+    ),
+    tense TEXT CHECK (
+        tense IS NULL
+        OR tense IN ('present', 'past', 'future')
+    ),
+    priority INTEGER NOT NULL DEFAULT 0,
+    description TEXT NOT NULL,
+    version_id INTEGER NOT NULL,
+    FOREIGN KEY (version_id) REFERENCES lexicon_versions(id),
+    UNIQUE (rule_key, version_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_lexicon_spanish
     ON lexicon_entries(spanish);
 
@@ -118,3 +153,9 @@ CREATE INDEX IF NOT EXISTS idx_questions_date
 
 CREATE INDEX IF NOT EXISTS idx_translations_question
     ON translations(question_id);
+
+CREATE INDEX IF NOT EXISTS idx_spanish_morphology_match
+    ON spanish_morphology_rules(match_value);
+
+CREATE INDEX IF NOT EXISTS idx_spanish_morphology_version
+    ON spanish_morphology_rules(version_id);
