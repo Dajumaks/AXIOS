@@ -1,2 +1,130 @@
-Recursos gramaticales de AXIOS.
-Contendra las reglas gramaticales y estructuras BNF.
+GRAMATICA FORMAL DE AXIOS
+Version: 1.2
+Lenguaje de entrada: Espanol
+
+1. OBJETIVO
+
+Definir las producciones sintacticas reconocidas por el
+parser descendente recursivo de AXIOS.
+
+La aceptacion sintactica no garantiza que exista una
+traduccion disponible en Kethari y Ozh.
+
+2. TERMINALES
+
+<interrogativo> ::= palabra_categoria_interrogative
+
+<pronombre> ::= palabra_categoria_pronoun
+
+<sustantivo> ::= palabra_categoria_noun
+
+<verbo> ::= forma_verbal_respaldada
+          | infinitivo_registrado
+
+<numero> ::= token_numerico
+
+<negacion> ::= no
+
+3. ESTRUCTURA GENERAL
+
+<oracion> ::= <pregunta>
+            | <afirmacion>
+
+<pregunta> ::= <pregunta_interrogativa>
+             | <pregunta_cerrada>
+
+<pregunta_interrogativa> ::= <interrogativo> <clausula>
+
+<pregunta_cerrada> ::= <clausula> signo_interrogacion
+
+<afirmacion> ::= <clausula>
+
+4. CLAUSULA
+
+<clausula> ::= <sujeto_opcional>
+               <negacion_opcional>
+               <grupo_verbal>
+               <complementos_opcionales>
+
+<sujeto_opcional> ::= <sujeto>
+                    | epsilon
+
+<sujeto> ::= <pronombre>
+           | <sustantivo>
+
+<negacion_opcional> ::= <negacion>
+                      | epsilon
+
+5. GRUPO VERBAL
+
+<grupo_verbal> ::= <verbo>
+                 | <futuro_perifrastico>
+
+<verbo> ::= <forma_conjugada>
+          | <verbo_infinitivo>
+
+<forma_conjugada> ::= forma_reconocida_por_regla_morfologica
+
+<verbo_infinitivo> ::= infinitivo_registrado_en_lexico
+
+<futuro_perifrastico> ::= forma_ir_reconocida
+                          a <verbo_infinitivo>
+
+Las formas conjugadas requieren una regla morfologica
+almacenada en SQLite.
+
+El infinitivo reconstruido por una regla tambien debe
+existir en el lexico de la version consultada.
+
+6. COMPLEMENTOS
+
+<complementos_opcionales> ::= <complementos>
+                            | epsilon
+
+<complementos> ::= <complemento>
+                 | <complemento> <complementos>
+
+<complemento> ::= <sustantivo>
+                | <numero> <sustantivo>
+
+El reconocimiento de plurales se realiza mediante una
+normalizacion conservadora hacia la entrada singular
+registrada en el lexico.
+
+7. REGLAS DE INTERPRETACION
+
+- La entrada se normaliza antes de ser tokenizada.
+- Los signos de interrogacion se consultan en el texto original.
+- Las categorias lexicas se obtienen de SQLite.
+- Las palabras desconocidas generan errores identificables.
+- El sujeto puede estar omitido.
+- El sujeto omitido no recibe una persona inventada.
+- La negacion se reconoce antes del grupo verbal.
+- Los numeros requieren un sustantivo asociado.
+- Los verbos conjugados requieren respaldo morfologico.
+- Los infinitivos deben estar registrados en el lexico.
+- La construccion van a + infinitivo requiere una regla
+  morfologica registrada.
+- El infinitivo de una forma conjugada debe estar registrado.
+- Los tokens sobrantes o incompatibles se rechazan.
+
+8. LIMITACIONES DOCUMENTADAS
+
+Esta gramatica representa el subconjunto implementado
+por la version actual del parser.
+
+No implica soporte completo de:
+
+- Todas las conjugaciones del espanol.
+- Todos los tiempos verbales.
+- Todas las formas de presente, pasado y futuro.
+- Todos los pronombres y posesivos.
+- Todas las construcciones de posesion.
+- Todos los tipos de complementos.
+- Todas las construcciones subordinadas.
+
+Los posesivos requieren respaldo en el lexico y en el
+manual lingüistico antes de generar equivalencias.
+
+La traduccion requiere validacion lexica y sintactica
+independiente para Kethari y Ozh.

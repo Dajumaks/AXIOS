@@ -1,13 +1,12 @@
-
 import Foundation
 
-public enum TokenType: Equatable {
+public enum TokenType: Equatable, Sendable {
     case word
     case number
     case unknown
 }
 
-public struct SourcePosition: Equatable {
+public struct SourcePosition: Equatable, Sendable {
     public let line: Int
     public let column: Int
 
@@ -17,7 +16,7 @@ public struct SourcePosition: Equatable {
     }
 }
 
-public struct Token: Equatable {
+public struct Token: Equatable, Sendable {
     public let type: TokenType
     public let lexeme: String
     public let position: SourcePosition
