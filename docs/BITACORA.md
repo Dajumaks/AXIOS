@@ -110,3 +110,51 @@ Se creó `Tests/AxiosTests/SpanishParserTests.swift` con quince pruebas para ver
 **Resultado:** se cuenta con un parser descendente recursivo integrado con los componentes léxicos y morfológicos existentes, con pruebas automatizadas para el subconjunto documentado.
 
 **Alcance y limitaciones actuales:** la gramática implementada es un subconjunto y no representa todavía toda la gramática española requerida por el proyecto. No se debe considerar que ya están cubiertos todos los pronombres, posesivos, complementos, tiempos verbales, concordancias o construcciones subordinadas. La aceptación sintáctica tampoco garantiza que existan traducciones respaldadas por el manual para ambos idiomas.
+
+---
+
+## 3 de diciembre de 2026 — Implementación de la representación intermedia (IR)
+
+**Problema:** AXIOS necesita una representación independiente de los idiomas de destino que conserve la información obtenida durante el análisis sintáctico del español. Esta estructura debe servir como base para los generadores de Kethari y Ozh sin inventar información lingüística.
+
+**Alternativas consideradas:**
+1. Generar directamente las estructuras de los idiomas de destino desde el parser español.
+2. Construir una representación intermedia que conserve los resultados del análisis y separe el reconocimiento de la generación de traducciones.
+
+**Decisión:** implementar una representación intermedia independiente a partir del resultado producido por el parser español.
+
+**Implementación realizada:**
+
+1. Se creó `Sources/AxiosCore/Syntax/IntermediateRepresentation.swift`.
+2. Se definió `IRSentenceKind` para representar afirmaciones, preguntas interrogativas y preguntas cerradas.
+3. Se definió `IRLexicalItem` para conservar la palabra de origen y su categoría léxica.
+4. Se definió `IRMorphology` para conservar persona, número gramatical, tiempo y tipo de construcción verbal.
+5. Se definió `IRVerb` para conservar la forma verbal original, su infinitivo y la información morfológica disponible.
+6. Se definió `IntermediateRepresentation` para reunir el texto normalizado, tipo de oración, interrogativo, sujeto, omisión del sujeto, negación, verbo, complementos y cantidades.
+7. Se implementó `IntermediateRepresentationBuilder.build(from:)` para transformar el resultado del parser en una representación intermedia.
+8. Se conservaron las cantidades separadas de los complementos porque el parser actual no registra su asociación exacta con cada sustantivo. No se inventaron relaciones que no estuvieran presentes en el análisis.
+
+**Pruebas automatizadas:**
+
+Se creó `Tests/AxiosTests/IntermediateRepresentationTests.swift` con ocho pruebas:
+- Conservación del tipo de afirmación.
+- Conservación de preguntas interrogativas.
+- Conservación de preguntas cerradas.
+- Conservación del sujeto y la negación.
+- Conservación de la omisión del sujeto.
+- Conservación de la información morfológica.
+- Conservación de complementos y cantidades sin asociaciones inventadas.
+- Conservación del texto normalizado.
+
+**Problema encontrado y solución:** durante la primera compilación se detectaron tres inicializadores duplicados en extensiones de tipos que ya disponían de inicializadores memberwise sintetizados por Swift. Se eliminaron esas extensiones y se conservó la implementación propia de la representación intermedia.
+
+**Resultados obtenidos el 3 de diciembre de 2026:**
+- `swift test --filter IntermediateRepresentationTests`: 8 pruebas aprobadas, sin fallos.
+- `swift test`: 28 pruebas XCTest aprobadas, sin fallos.
+- Swift Testing: 24 pruebas aprobadas.
+- `swift build`: compilación completada correctamente.
+- `git diff --check`: sin errores.
+
+**Resultado:** se implementó y probó la transformación del resultado del parser español a una representación intermedia independiente de Kethari y Ozh.
+
+**Alcance y limitaciones actuales:** la IR conserva la información que produce el parser actual. No agrega análisis lingüístico que todavía no esté implementado ni genera traducciones. La asociación exacta entre cantidades y sustantivos continúa pendiente porque el parser no proporciona esa relación.
