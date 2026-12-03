@@ -1,15 +1,11 @@
 import Foundation
 
-// MARK: - Tipos de la representacion intermedia
-
 public enum IRSentenceKind: String, Equatable {
     case affirmative
     case interrogative
     case closedQuestion
 }
 
-// Elemento del lexico de entrada.
-// No contiene traducciones a Kethari ni a Ozh.
 public struct IRLexicalItem: Equatable {
 
     public let sourceWord: String
@@ -29,7 +25,27 @@ public struct IRLexicalItem: Equatable {
     }
 }
 
-// Informacion morfologica reconocida.
+public struct IRComplement: Equatable {
+
+    public let lexicalItem: IRLexicalItem
+    public let surfaceForm: String
+    public let quantity: String?
+
+    public var isPlural: Bool {
+        surfaceForm.lowercased() != lexicalItem.sourceWord.lowercased()
+    }
+
+    public init(
+        lexicalItem: IRLexicalItem,
+        surfaceForm: String,
+        quantity: String? = nil
+    ) {
+        self.lexicalItem = lexicalItem
+        self.surfaceForm = surfaceForm
+        self.quantity = quantity
+    }
+}
+
 public struct IRMorphology: Equatable {
 
     public let person: Int
@@ -45,7 +61,6 @@ public struct IRMorphology: Equatable {
     }
 }
 
-// Representacion del grupo verbal.
 public struct IRVerb: Equatable {
 
     public let surfaceForm: String
@@ -71,7 +86,6 @@ public struct IRVerb: Equatable {
     }
 }
 
-// Estructura intermedia de una oracion o pregunta.
 public struct IntermediateRepresentation: Equatable {
 
     public let normalizedText: String
@@ -85,10 +99,10 @@ public struct IntermediateRepresentation: Equatable {
     public let verb: IRVerb
 
     public let complements: [IRLexicalItem]
-
-    // Se conserva separada porque el parser actual no registra
-    // la posicion exacta de cada cantidad respecto al sustantivo.
     public let quantities: [String]
+
+    public let complementDetails: [IRComplement]
+    public let complementAlignmentComplete: Bool
 
     public init(
         normalizedText: String,
@@ -99,7 +113,9 @@ public struct IntermediateRepresentation: Equatable {
         isNegative: Bool,
         verb: IRVerb,
         complements: [IRLexicalItem],
-        quantities: [String]
+        quantities: [String],
+        complementDetails: [IRComplement] = [],
+        complementAlignmentComplete: Bool = true
     ) {
         self.normalizedText = normalizedText
         self.sentenceKind = sentenceKind
@@ -110,10 +126,10 @@ public struct IntermediateRepresentation: Equatable {
         self.verb = verb
         self.complements = complements
         self.quantities = quantities
+        self.complementDetails = complementDetails
+        self.complementAlignmentComplete = complementAlignmentComplete
     }
 }
-
-// MARK: - Constructor de la representacion intermedia
 
 public enum IntermediateRepresentationBuilder {
 
@@ -128,13 +144,25 @@ public enum IntermediateRepresentationBuilder {
         switch syntax.sentenceType {
         case .affirmative:
             sentenceKind = .affirmative
-
         case .interrogative:
             sentenceKind = .interrogative
-
         case .closedQuestion:
             sentenceKind = .closedQuestion
         }
+
+        let details = buildComplementDetails(
+            tokens: result.tokens,
+            verbSurfaceForm: syntax.verb.surfaceForm,
+            complements: syntax.complements
+        )
+
+        let associatedQuantities = details.items.compactMap {
+            $0.quantity
+        }
+
+        let alignmentComplete =
+            details.alignmentComplete &&
+            associatedQuantities.count == syntax.quantities.count
 
         return IntermediateRepresentation(
             normalizedText: result.normalizedText,
@@ -151,7 +179,106 @@ public enum IntermediateRepresentationBuilder {
             complements: syntax.complements.map {
                 IRLexicalItem(entry: $0)
             },
-            quantities: syntax.quantities
+            quantities: syntax.quantities,
+            complementDetails: details.items,
+            complementAlignmentComplete: alignmentComplete
         )
+    }
+
+    private static func buildComplementDetails(
+        tokens: [Token],
+        verbSurfaceForm: String,
+        complements: [LexiconEntry]
+    ) -> (
+        items: [IRComplement],
+        alignmentComplete: Bool
+    ) {
+
+        guard !complements.isEmpty else {
+            return ([], true)
+        }
+
+        let verbParts = verbSurfaceForm
+            .lowercased()
+            .split(whereSeparator: { $0.isWhitespace })
+            .map(String.init)
+
+        var startIndex: Int?
+
+        if !verbParts.isEmpty && tokens.count >= verbParts.count {
+            for candidate in 0...(tokens.count - verbParts.count) {
+                let candidateParts = tokens[
+                    candidate..<(candidate + verbParts.count)
+                ].map {
+                    $0.lexeme.lowercased()
+                }
+
+                if candidateParts == verbParts {
+                    startIndex = candidate + verbParts.count
+                    break
+                }
+            }
+        }
+
+        guard var index = startIndex else {
+            return (
+                complements.map {
+                    IRComplement(
+                        lexicalItem: IRLexicalItem(entry: $0),
+                        surfaceForm: $0.spanish
+                    )
+                },
+                false
+            )
+        }
+
+        var items: [IRComplement] = []
+        var alignmentComplete = true
+
+        for entry in complements {
+            var quantity: String?
+
+            if index < tokens.count,
+               tokens[index].type == .number {
+                quantity = tokens[index].lexeme
+                index += 1
+            }
+
+            guard index < tokens.count else {
+                alignmentComplete = false
+                items.append(
+                    IRComplement(
+                        lexicalItem: IRLexicalItem(entry: entry),
+                        surfaceForm: entry.spanish,
+                        quantity: quantity
+                    )
+                )
+                continue
+            }
+
+            let surface = tokens[index].lexeme.lowercased()
+            let canonical = entry.spanish.lowercased()
+
+            let isCanonical = surface == canonical
+            let isRegularPlural =
+                surface == canonical + "s" ||
+                surface == canonical + "es"
+
+            if !isCanonical && !isRegularPlural {
+                alignmentComplete = false
+            }
+
+            items.append(
+                IRComplement(
+                    lexicalItem: IRLexicalItem(entry: entry),
+                    surfaceForm: surface,
+                    quantity: quantity
+                )
+            )
+
+            index += 1
+        }
+
+        return (items, alignmentComplete)
     }
 }

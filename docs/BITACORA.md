@@ -158,3 +158,40 @@ Se creó `Tests/AxiosTests/IntermediateRepresentationTests.swift` con ocho prueb
 **Resultado:** se implementó y probó la transformación del resultado del parser español a una representación intermedia independiente de Kethari y Ozh.
 
 **Alcance y limitaciones actuales:** la IR conserva la información que produce el parser actual. No agrega análisis lingüístico que todavía no esté implementado ni genera traducciones. La asociación exacta entre cantidades y sustantivos continúa pendiente porque el parser no proporciona esa relación.
+
+## 3 de diciembre de 2026 — Integración de carga y consulta de señales
+
+**Problema:** AXIOS necesitaba incorporar señales lingüísticas desde archivos externos y permitir su consulta desde la CLI, sin duplicar registros al cargar nuevamente un archivo.
+
+**Opciones consideradas:**
+1. Mantener las señales únicamente como recursos de texto.
+2. Importarlas a SQLite y ofrecer comandos para cargarlas y consultarlas.
+
+**Decisión:** Se implementó `SignalRepository` para importar registros desde archivos separados por `|`, almacenarlos en SQLite y consultar las señales persistidas. Se incorporaron los comandos `cargar` y `senales` en la CLI.
+
+**Pruebas realizadas:**
+- `swift build`: compilación exitosa.
+- `swift run Axios cargar data/seed/signals.txt`: 14 registros procesados y 14 almacenados.
+- Se volvió a consultar la información mediante `swift run Axios senales`: se recuperaron los 14 registros.
+- La carga repetida mantuvo el total en 14, sin duplicar los registros.
+- `swift test`: 36 pruebas XCTest y 24 pruebas Swift Testing aprobadas; 60 en total, sin fallos.
+
+**Limitaciones pendientes:** La importación y consulta de señales funciona, pero todavía no se han establecido reglas suficientes para inferir automáticamente el contexto de uso de las partículas evidenciales Ozh (`zi`, `mar`, `tho`). Tampoco se debe considerar terminada la validación independiente de las traducciones generadas.
+
+## 3 de diciembre de 2026 — Pruebas automatizadas del repositorio de señales
+
+**Problema:** La carga y consulta de señales funcionaba desde la CLI, pero faltaban pruebas automatizadas específicas para comprobar el comportamiento del repositorio.
+
+**Opciones consideradas:**
+1. Conservar únicamente las pruebas manuales desde la CLI.
+2. Añadir pruebas aisladas usando SQLite en memoria y archivos temporales.
+
+**Decisión:** Se creó `SignalRepositoryTests.swift` con cuatro pruebas automatizadas para verificar la importación, la prevención de duplicados, el filtrado por idioma y el rechazo de archivos inválidos.
+
+**Pruebas realizadas:**
+- `swift test --filter SignalRepositoryTests`: 4 pruebas aprobadas, 0 fallos.
+- `swift test`: 40 pruebas XCTest y 24 pruebas Swift Testing aprobadas; 64 en total, sin fallos.
+- `git diff --check`: sin errores de formato.
+- Las pruebas usan una base SQLite en memoria y archivos temporales, sin modificar la base de datos de ejecución.
+
+**Resultado:** El repositorio de señales cuenta con cobertura automatizada de sus operaciones principales y de la validación transaccional de archivos.
