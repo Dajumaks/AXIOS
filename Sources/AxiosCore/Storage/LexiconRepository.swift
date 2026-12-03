@@ -1,3 +1,4 @@
+
 import Foundation
 import CSQLite
 
@@ -160,6 +161,72 @@ public enum LexiconRepository {
             )
 
             entries.append(entry)
+        }
+
+        return entries
+    }
+
+    // Obtiene todas las entradas del léxico de una versión concreta.
+    public static func allEntries(
+        versionID: Int64,
+        database: OpaquePointer
+    ) throws -> [LexiconEntry] {
+
+        let sql = """
+        SELECT spanish, kethari, ozh, category
+        FROM lexicon_entries
+        WHERE version_id = ?
+        ORDER BY spanish;
+        """
+
+        let statement = try SQLiteSupport.prepare(
+            database: database,
+            sql: sql
+        )
+
+        defer {
+            sqlite3_finalize(statement)
+        }
+
+        try SQLiteSupport.bindInteger(
+            versionID,
+            to: statement,
+            at: 1
+        )
+
+        var entries: [LexiconEntry] = []
+
+        while true {
+
+            let result = sqlite3_step(statement)
+
+            if result == SQLITE_DONE {
+                break
+            }
+
+            guard result == SQLITE_ROW else {
+                throw SQLiteRepositoryError.operationFailed(
+                    String(cString: sqlite3_errmsg(database))
+                )
+            }
+
+            guard
+                let spanishValue = SQLiteSupport.columnText(statement, at: 0),
+                let kethariValue = SQLiteSupport.columnText(statement, at: 1),
+                let ozhValue = SQLiteSupport.columnText(statement, at: 2),
+                let categoryValue = SQLiteSupport.columnText(statement, at: 3)
+            else {
+                throw SQLiteRepositoryError.unexpectedResult
+            }
+
+            entries.append(
+                LexiconEntry(
+                    spanish: spanishValue,
+                    kethari: kethariValue,
+                    ozh: ozhValue,
+                    category: categoryValue
+                )
+            )
         }
 
         return entries

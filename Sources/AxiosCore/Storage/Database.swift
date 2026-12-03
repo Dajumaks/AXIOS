@@ -1,7 +1,9 @@
+
 import Foundation
 import CSQLite
 
 public enum DatabaseError: Error, CustomStringConvertible {
+
     case connectionFailed(String)
     case executionFailed(String)
 
@@ -9,6 +11,7 @@ public enum DatabaseError: Error, CustomStringConvertible {
         switch self {
         case .connectionFailed(let message):
             return "Error al conectar con SQLite: \(message)"
+
         case .executionFailed(let message):
             return "Error al ejecutar SQL: \(message)"
         }
@@ -16,6 +19,7 @@ public enum DatabaseError: Error, CustomStringConvertible {
 }
 
 public final class Database {
+
     private var connection: OpaquePointer?
 
     public init(path: String) throws {
@@ -47,16 +51,27 @@ public final class Database {
         )
 
         guard result == SQLITE_OK else {
-            let message = errorMessage != nil
-                ? String(cString: errorMessage!)
-                : "Error SQL desconocido."
+            let message = errorMessage.map {
+                String(cString: $0)
+            } ?? "Error SQL desconocido."
 
-            if errorMessage != nil {
-                sqlite3_free(errorMessage)
-            }
+            sqlite3_free(errorMessage)
 
             throw DatabaseError.executionFailed(message)
         }
+    }
+
+    public func withConnection<T>(
+        _ operation: (OpaquePointer) throws -> T
+    ) throws -> T {
+
+        guard let connection else {
+            throw DatabaseError.connectionFailed(
+                "La conexión SQLite no está disponible."
+            )
+        }
+
+        return try operation(connection)
     }
 
     deinit {
