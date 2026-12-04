@@ -582,9 +582,9 @@ Estas limitaciones hacen parte del alcance técnico del desarrollo y permiten id
 
 **Josué Daniel Castaño Montoya**
 
-Estudiante de Ingeniería de Sistemas  
-Universidad Autónoma de Manizales  
-Asignatura: Procesadores de Lenguaje  
+Estudiante de Ingeniería de Sistemas
+Universidad Autónoma de Manizales
+Asignatura: Procesadores de Lenguaje
 2026
 
 Proyecto académico: **AXIOS**

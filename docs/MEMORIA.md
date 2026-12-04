@@ -1,10 +1,10 @@
 # AXIOS
 ## Memoria técnica del proyecto
 
-**Autor:** Josué Daniel Castaño Montoya  
-**Institución:** Universidad Autónoma de Manizales  
-**Programa:** Ingeniería de Sistemas  
-**Asignatura:** Procesadores de Lenguaje  
+**Autor:** Josué Daniel Castaño Montoya
+**Institución:** Universidad Autónoma de Manizales
+**Programa:** Ingeniería de Sistemas
+**Asignatura:** Procesadores de Lenguaje
 **Año:** 2026
 
 ---
