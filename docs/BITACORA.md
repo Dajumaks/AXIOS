@@ -195,3 +195,70 @@ Se creó `Tests/AxiosTests/IntermediateRepresentationTests.swift` con ocho prueb
 - Las pruebas usan una base SQLite en memoria y archivos temporales, sin modificar la base de datos de ejecución.
 
 **Resultado:** El repositorio de señales cuenta con cobertura automatizada de sus operaciones principales y de la validación transaccional de archivos.
+
+## 3 de diciembre de 2026 — Implementación e integración de validadores de traducción
+
+**Problema:** Los generadores de Kethari y Ozh podían producir secuencias a partir de la representación intermedia, pero era necesario comprobar que las salidas respetaran el orden y las formas documentadas antes de entregarlas como traducciones completas.
+
+**Alternativas consideradas:**
+1. Confiar únicamente en que los generadores construyeran correctamente las secuencias.
+2. Incorporar validadores separados para comprobar las salidas generadas con respecto a la representación intermedia y el léxico disponible.
+
+**Decisión:** Se implementaron validadores independientes por idioma y se integraron en `AxiosTranslationService`. Una salida que no supere su validación se marca como incompleta, en lugar de presentarse como traducción válida.
+
+**Implementación realizada:**
+
+1. Se creó `Sources/AxiosCore/Translation/KethariValidator.swift`.
+2. Se creó `Sources/AxiosCore/Translation/OzhValidator.swift`.
+3. Se integraron ambos validadores en `Sources/AxiosCore/Translation/AxiosTranslationService.swift`.
+4. El validador Kethari comprueba la secuencia SOV, las equivalencias léxicas únicas y las formas documentadas de tiempo, negación, plural e interrogativos.
+5. El validador Ozh comprueba la secuencia VSO, la partícula evidencial suministrada, las equivalencias léxicas únicas y las formas documentadas de tiempo, negación e interrogativos.
+6. Se evita declarar completa una salida generada que no supere la validación correspondiente.
+
+**Pruebas automatizadas:**
+
+Se creó `Tests/AxiosTests/TranslationValidatorTests.swift` con cinco pruebas:
+- Aceptación del orden SOV y plural en Kethari.
+- Rechazo del orden incorrecto en Kethari.
+- Aceptación del orden VSO, partícula evidencial e interrogativo en Ozh.
+- Rechazo del orden incorrecto en Ozh.
+- Rechazo de una salida Ozh sin partícula evidencial.
+
+**Resultados obtenidos el 3 de diciembre de 2026:**
+- `swift test`: 45 pruebas XCTest aprobadas, sin fallos.
+- Swift Testing: 24 pruebas aprobadas, sin fallos.
+- Total: 69 pruebas aprobadas, 0 fallos.
+- `git diff --check`: ejecutado sin reportar errores.
+
+**Resultado:** Se incorporaron controles estructurales posteriores a la generación para evitar presentar como completas salidas que no coincidan con las reglas y equivalencias disponibles.
+
+**Alcance y limitaciones actuales:** Estos validadores comprueban secuencias construidas a partir de la representación intermedia y de las reglas documentadas. No constituyen todavía analizadores gramaticales completos e independientes de Kethari y Ozh. Las limitaciones del manual siguen vigentes: no se deben inferir partículas evidenciales, formas numéricas o construcciones que no estén respaldadas por la documentación.
+
+## 3 de diciembre de 2026 — Integración del historial de traducciones y correcciones
+
+**Problema:** AXIOS debía conservar las preguntas recibidas, las correcciones ortográficas aplicadas, las traducciones generadas y el resultado de su validación. También era necesario consultar posteriormente las traducciones registradas.
+
+**Opciones consideradas:**
+1. Mantener los resultados únicamente durante la ejecución del programa.
+2. Persistir las preguntas y sus resultados en SQLite para permitir consultas posteriores.
+
+**Decisión:** Se implementó `TranslationHistoryRepository` para guardar y consultar el historial en SQLite. La operación de almacenamiento utiliza una transacción para mantener relacionadas la pregunta, sus correcciones y sus traducciones.
+
+**Implementación realizada:**
+1. Se incorporó `Sources/AxiosCore/Storage/TranslationHistoryRepository.swift`.
+2. Se integró el almacenamiento del resultado de traducción en `Sources/Axios/Axios.swift`.
+3. Se incorporó la consulta del historial mediante `historial`, con filtro opcional `desde AAAA-MM-DD`.
+4. Se almacenan las correcciones ortográficas con la palabra original, la palabra corregida y la distancia de edición.
+5. Se registran las salidas de Kethari y Ozh junto con su estado de validación.
+
+**Pruebas y comprobaciones:**
+- `swift build`: compilación completada correctamente.
+- `swift test`: 45 pruebas XCTest aprobadas y 24 pruebas Swift Testing aprobadas; 69 en total, sin fallos.
+- Se ejecutó una traducción de prueba con la entrada `ellos enviaron planetta`.
+- El corrector propuso y aplicó la corrección `planetta` → `planeta`, con distancia de edición 1.
+- La salida Kethari fue marcada como completa y la salida Ozh como incompleta por no contar con una partícula evidencial respaldada.
+- Se consultó SQLite y se encontró un registro de corrección `planetta` → `planeta`, con distancia 1.
+
+**Resultado:** Se integró el almacenamiento persistente del historial y se verificó el funcionamiento de la corrección ortográfica dentro del flujo de traducción.
+
+**Alcance y limitaciones actuales:** La existencia del registro de corrección fue comprobada en SQLite. No se atribuye ese registro a una ejecución específica sin verificar su relación con el identificador de la pregunta correspondiente. La validación de traducciones conserva las limitaciones gramaticales documentadas en las entradas anteriores.
