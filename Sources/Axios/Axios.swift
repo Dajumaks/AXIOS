@@ -1,3 +1,4 @@
+
 import Foundation
 import AxiosCore
 
@@ -30,11 +31,16 @@ func printHelp() {
       swift run Axios traducir "<pregunta>"
       swift run Axios senales
       swift run Axios cargar <archivo>
+      swift run Axios historial
+      swift run Axios historial desde <AAAA-MM-DD>
+      swift run Axios palabra <termino>
 
     Comandos:
       traducir    Analiza y genera Kethari y Ozh.
       senales     Consulta las señales almacenadas.
       cargar      Incorpora señales desde un archivo.
+      historial   Consulta las preguntas y traducciones guardadas.
+      palabra     Consulta una palabra en el léxico.
 
     Formato del archivo de señales:
       dia|idioma|transcripcion|interpretacion
@@ -105,6 +111,11 @@ do {
 
         let result = service.translate(input)
 
+        try TranslationHistoryRepository.save(
+            result,
+            database: database
+        )
+
         print("======================================")
         print("                 AXIOS")
         print("======================================")
@@ -126,6 +137,7 @@ do {
         print("Entradas léxicas: \(lexiconResult.totalEntries)")
         print("Numerales registrados: \(numeralResult.totalEntries)")
         print("Señales registradas: \(signalResult.totalEntries)")
+        print("Pregunta guardada en el historial.")
         print("======================================")
 
     case "senales":
@@ -174,6 +186,89 @@ do {
         print("Total de señales almacenadas: \(result.totalEntries)")
         print("Carga finalizada.")
         print("======================================")
+
+    case "historial":
+
+        var date: String?
+
+        if arguments.count == 3 && arguments[1] == "desde" {
+            date = arguments[2]
+        } else if arguments.count != 1 {
+            print("Uso: swift run Axios historial [desde AAAA-MM-DD]")
+            exit(EXIT_FAILURE)
+        }
+
+        let entries = try TranslationHistoryRepository.all(
+            since: date,
+            database: database
+        )
+
+        print("======================================")
+        print("             HISTORIAL AXIOS")
+        print("======================================")
+
+        if entries.isEmpty {
+            print("No hay registros para mostrar.")
+        }
+
+        for entry in entries {
+            print("\nPregunta ID: \(entry.questionID)")
+            print("Fecha: \(entry.receivedAt)")
+            print("Entrada: \(entry.originalText)")
+            print("Normalizada: \(entry.normalizedText)")
+            print("Estado de pregunta: \(entry.questionStatus)")
+            print("Idioma: \(entry.language)")
+            print("Estado de traducción: \(entry.translationStatus)")
+            print("Traducción: \(entry.translatedText.isEmpty ? "Sin traducción" : entry.translatedText)")
+            print("Estado de validación: \(entry.validationStatus)")
+
+            if !entry.validationExplanation.isEmpty {
+                print("Explicación de validación: \(entry.validationExplanation)")
+            } else {
+                print("Explicación de validación: No disponible o no ejecutada.")
+            }
+
+            print("--------------------------------------")
+        }
+
+        print("Registros de traducción: \(entries.count)")
+        print("======================================")
+
+    case "palabra":
+
+        let term = arguments.dropFirst()
+            .joined(separator: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard !term.isEmpty else {
+            print("Uso: swift run Axios palabra <termino>")
+            exit(EXIT_FAILURE)
+        }
+
+        let entries = try database.withConnection { connection in
+            try LexiconRepository.search(
+                spanish: term,
+                versionID: lexiconResult.versionID,
+                database: connection
+            )
+        }
+
+        print("======================================")
+        print("          CONSULTA DEL LÉXICO")
+        print("======================================")
+
+        if entries.isEmpty {
+            print("No se encontró la palabra: \(term)")
+        } else {
+            for entry in entries {
+                print("\nEspañol: \(entry.spanish)")
+                print("Kethari: \(entry.kethari)")
+                print("Ozh: \(entry.ozh)")
+                print("Categoría: \(entry.category)")
+            }
+        }
+
+        print("\n======================================")
 
     default:
         print("Comando no reconocido: \(command)")
