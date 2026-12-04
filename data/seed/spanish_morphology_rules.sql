@@ -87,3 +87,60 @@ INSERT OR REPLACE INTO spanish_morphology_rules (
     'Construcción de futuro perifrástico con van a + infinitivo.',
     1
 );
+-- Presente irregular: queremos -> querer.
+INSERT OR REPLACE INTO spanish_morphology_rules (
+    rule_key,
+    rule_type,
+    match_value,
+    infinitive,
+    infinitive_ending,
+    replacement,
+    person,
+    grammatical_number,
+    tense,
+    priority,
+    description,
+    version_id
+) VALUES (
+    'querer_present_1p_plural',
+    'irregular_form',
+    'queremos',
+    'querer',
+    NULL,
+    NULL,
+    1,
+    'plural',
+    'present',
+    100,
+    'Forma irregular queremos del infinitivo querer.',
+    1
+);
+
+-- Presente irregular: enviamos -> enviar.
+INSERT OR REPLACE INTO spanish_morphology_rules (
+    rule_key,
+    rule_type,
+    match_value,
+    infinitive,
+    infinitive_ending,
+    replacement,
+    person,
+    grammatical_number,
+    tense,
+    priority,
+    description,
+    version_id
+) VALUES (
+    'enviar_present_1p_plural',
+    'irregular_form',
+    'enviamos',
+    'enviar',
+    NULL,
+    NULL,
+    1,
+    'plural',
+    'present',
+    100,
+    'Forma irregular enviamos del infinitivo enviar.',
+    1
+);

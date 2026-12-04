@@ -27,9 +27,10 @@ public struct SpanishSpellChecker {
         limit: Int = 5
     ) throws -> [SpellingSuggestion] {
 
-        let normalizedWord = word
+        let normalizer = SpanishNormalizer()
+
+        let normalizedWord = normalizer.normalize(word)
             .trimmingCharacters(in: .whitespacesAndNewlines)
-            .lowercased()
 
         guard !normalizedWord.isEmpty, limit > 0 else {
             return []
@@ -46,7 +47,7 @@ public struct SpanishSpellChecker {
 
         for entry in entries {
 
-            let candidate = entry.spanish.lowercased()
+            let candidate = normalizer.normalize(entry.spanish)
 
             let distance = levenshtein.distance(
                 between: normalizedWord,
